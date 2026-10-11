@@ -1,0 +1,40 @@
+name: Enviar Ofertas
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: enviar-ofertas
+  cancel-in-progress: false
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install
+
+      - run: node index.js
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MAGALU_PARTNER_ID: ${{ secrets.MAGALU_PARTNER_ID }}
+          MAGALU_PROMOTER_ID: ${{ secrets.MAGALU_PROMOTER_ID }}
+          DESCONTO_MINIMO: ${{ vars.DESCONTO_MINIMO }}
+
+      - name: Salvar histórico
+        run: |
+          git config user.name "bot-teste"
+          git config user.email "bot@teste.com"
+          git add enviados.json
+          git diff --staged --quiet || (git commit -m "atualiza historico" && git pull --rebase && git push)
