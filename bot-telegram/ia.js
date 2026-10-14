@@ -16,7 +16,7 @@ async function gerarChamada(oferta) {
         messages: [
           {
             role: "user",
-            content: `Escreva uma chamada curta e chamativa, em português do Brasil, com emojis, para divulgar esta oferta no Telegram. Máximo de 2 linhas e 200 caracteres. Não inclua link, preço nem hashtags. Responda só com o texto da chamada.\nProduto: ${oferta.titulo}`,
+            content: `Escreva um texto de venda curto e persuasivo, em português do Brasil, para divulgar este produto no Telegram. Destaque 1 ou 2 benefícios do produto, com tom animado e de 2 a 3 emojis. Máximo de 2 frases e 220 caracteres. Não inclua preço, link, hashtags, nem promessas de estoque, prazo ou desconto. Responda só com o texto.\nProduto: ${oferta.titulo}`,
           },
         ],
       }),
@@ -34,13 +34,24 @@ function formatarPreco(valor) {
   return valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+const CABECALHOS = [
+  "🔥 OFERTA IMPERDÍVEL!",
+  "🚨 ACHADO DO DIA!",
+  "💥 OLHA ESSA OFERTA!",
+  "🛒 PROMOÇÃO DA HORA!",
+];
+
 async function montarLegenda(oferta) {
-  const chamada = (await gerarChamada(oferta)) || `🔥 ${oferta.titulo}`;
-  const linhaPreco = oferta.precoOriginal && oferta.desconto > 0
-    ? `De R$ ${formatarPreco(oferta.precoOriginal)} por R$ ${formatarPreco(oferta.preco)} (${oferta.desconto}% OFF)`
-    : `Por R$ ${formatarPreco(oferta.preco)}`;
-  const rodape = `\n\n💰 ${linhaPreco}\n👉 ${oferta.linkAfiliado}`;
-  return chamada.slice(0, 1024 - rodape.length) + rodape;
+  const cabecalho = CABECALHOS[Math.floor(Math.random() * CABECALHOS.length)];
+  const chamada = (await gerarChamada(oferta)) || oferta.titulo;
+  const linhas = [`💰 Por apenas R$ ${formatarPreco(oferta.preco)}!!`];
+  if (oferta.cupom) linhas.push(`🎟️ Use o cupom: ${oferta.cupom}`);
+  linhas.push("ℹ️ Valor pode variar (cupom, Pix e frete).", "", `👉 Garanta o seu: ${oferta.linkAfiliado}`);
+
+  const topo = `${cabecalho}\n\n`;
+  const rodape = `\n\n${linhas.join("\n")}`;
+  const limite = 1024 - topo.length - rodape.length;
+  return topo + chamada.slice(0, Math.max(limite, 0)) + rodape;
 }
 
 module.exports = { montarLegenda };

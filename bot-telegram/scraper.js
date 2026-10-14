@@ -69,21 +69,69 @@ function lerJsonEmbutido($) {
 }
 
 function limparTitulo(texto) {
-  return (texto || "").replace(/\s*[|–-]\s*Promobit.*$/i, "").trim();
+  return (texto || "")
+    .replace(/\s*[|–-]\s*Promobit.*$/i, "")
+    .replace(/^Por R\$\s*[\d.,]+:\s*/i, "")
+    .trim();
+}
+
+function limparCupom(cupom) {
+  if (typeof cupom !== "string") return null;
+  const limpo = cupom.trim();
+  return limpo && !/^none$/i.test(limpo) ? limpo : null;
+}
+
+function lerData(texto) {
+  if (!texto) return null;
+  const data = new Date(texto.replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
+function dadosDoPromobit(oferta, $) {
+  return {
+    titulo: limparTitulo(oferta.offerTitle),
+    imagem:
+      $('meta[property="og:image"]').attr("content") ||
+      (oferta.offerPhoto ? `https://i.promobit.com.br/268${oferta.offerPhoto}` : null),
+    preco: paraNumero(oferta.offerPrice),
+    precoOriginal: paraNumero(oferta.offerOldPrice),
+    descontoInformado: paraNumero(oferta.offerDiscontPercentage),
+    cliques: paraNumero(oferta.offerClicks) ?? 0,
+    curtidas: paraNumero(oferta.offerLikes) ?? 0,
+    cupom: limparCupom(oferta.offerCoupon),
+    dominioLoja: oferta.storeDomain || null,
+    vendedor: oferta.storeMarketplace?.storeMarketplaceName || null,
+    publicadaEm: lerData(oferta.offerPublished),
+    status: oferta.offerStatusName || null,
+    idRedirect: oferta.offerId ? String(oferta.offerId) : null,
+  };
+}
+
+function dadosGenericos($, embutido, html) {
+  const raiz = procurarObjeto(embutido.next, "offer") || embutido.next;
+  return {
+    titulo: limparTitulo($('meta[property="og:title"]').attr("content") || $("h1").first().text()),
+    imagem: $('meta[property="og:image"]').attr("content") || null,
+    preco: buscarChave(embutido.ld, ["price", "lowPrice"]) ?? buscarChave(raiz, CHAVES_PRECO),
+    precoOriginal: buscarChave(raiz, CHAVES_PRECO_ORIGINAL),
+    descontoInformado: buscarChave(raiz, CHAVES_DESCONTO),
+    cliques: 0,
+    curtidas: buscarChave(raiz, CHAVES_POPULARIDADE) ?? 0,
+    cupom: null,
+    dominioLoja: null,
+    vendedor: null,
+    publicadaEm: null,
+    status: null,
+    idRedirect: (html.match(/Redirect\/to\/(\d+)/i) || [])[1] || null,
+  };
 }
 
 function extrairDados(html) {
   const $ = cheerio.load(html);
-  const titulo = limparTitulo($('meta[property="og:title"]').attr("content") || $("h1").first().text());
-  const imagem = $('meta[property="og:image"]').attr("content") || null;
   const embutido = lerJsonEmbutido($);
-  const raiz = procurarObjeto(embutido.next, "offer") || embutido.next;
-  const preco = buscarChave(embutido.ld, ["price", "lowPrice"]) ?? buscarChave(raiz, CHAVES_PRECO);
-  const precoOriginal = buscarChave(raiz, CHAVES_PRECO_ORIGINAL);
-  const descontoInformado = buscarChave(raiz, CHAVES_DESCONTO);
-  const popularidade = buscarChave(raiz, CHAVES_POPULARIDADE) ?? 0;
-  const links = $("a[href]").map((_, el) => $(el).attr("href")).get();
-  return { titulo, imagem, preco, precoOriginal, descontoInformado, popularidade, links };
+  const oferta = embutido.next?.props?.pageProps?.serverOffer;
+  if (oferta) return dadosDoPromobit(oferta, $);
+  return dadosGenericos($, embutido, html);
 }
 
 function calcularDesconto(preco, original, informado) {
@@ -118,10 +166,12 @@ function extrairUrls(texto) {
 
 const RASTREADORES = /linksynergy|awin1|zanox|lomadee|rakuten|sjv\.io|pntra|tkqlhce|redirect/i;
 
+const STATUS_INVALIDOS = /expir|reject|delet|pend|inativ|inactive|remov|cancel|esgot/i;
+
 const IGNORAR = /promobit|promoby|google|facebook|gstatic|doubleclick|twitter|cloudflare|hotjar|clarity/i;
 
-async function descobrirLinkDaLoja(urlOferta) {
-  const id = idDaOferta(urlOferta);
+async function descobrirLinkDaLoja(oferta) {
+  const id = oferta.idRedirect || idDaOferta(oferta.urlOferta);
   if (!id) throw new Error("id da oferta não encontrado na URL");
 
   const { html, urlFinal } = await baixarPagina(`${BASE}/Redirect/to/${id}/`);
@@ -166,21 +216,38 @@ async function lerDadosDaOferta(urlOferta) {
 
   if (!dados.titulo) throw new Error("sem título");
   if (!dados.imagem) throw new Error("sem imagem");
-  if (dados.preco === null) throw new Error("sem preço");
+  if (dados.preco === null || dados.preco <= 0) throw new Error("sem preço");
+  if (dados.status && STATUS_INVALIDOS.test(dados.status)) throw new Error(`oferta ${dados.status.toLowerCase()}`);
+  if (config.soLojasOficiais && dados.vendedor && !/oficial|magalu/i.test(dados.vendedor)) {
+    throw new Error(`vendedor terceiro (${dados.vendedor})`);
+  }
+  if (dados.dominioLoja && !encontrarLoja(`https://${dados.dominioLoja}`)) {
+    throw new Error(`loja sem afiliado configurado (${dados.dominioLoja})`);
+  }
+
+  const horas = dados.publicadaEm ? (Date.now() - dados.publicadaEm.getTime()) / 3600000 : null;
+  if (horas !== null && horas > config.idadeMaximaHoras) {
+    throw new Error(`oferta antiga (${Math.round(horas)}h)`);
+  }
 
   return {
     urlOferta,
+    idRedirect: dados.idRedirect,
     titulo: dados.titulo,
     imagem: dados.imagem,
     preco: dados.preco,
     precoOriginal: dados.precoOriginal,
     desconto: calcularDesconto(dados.preco, dados.precoOriginal, dados.descontoInformado),
-    popularidade: dados.popularidade,
+    cliques: dados.cliques,
+    curtidas: dados.curtidas,
+    cupom: dados.cupom,
+    vendedor: dados.vendedor,
+    horas,
   };
 }
 
 async function completarComLink(oferta) {
-  const linkFinal = await descobrirLinkDaLoja(oferta.urlOferta);
+  const linkFinal = await descobrirLinkDaLoja(oferta);
   return {
     ...oferta,
     linkProduto: limparLink(linkFinal),
@@ -193,7 +260,8 @@ async function lerOferta(urlOferta) {
 }
 
 function pontuar(oferta) {
-  return oferta.desconto + Math.log10(oferta.popularidade + 1) * 5;
+  const ritmo = oferta.cliques / Math.max(oferta.horas ?? 24, 2);
+  return Math.min(oferta.desconto, 40) * 0.3 + Math.log10(ritmo + 1) * 25 + oferta.curtidas * 2;
 }
 
 function nomeCurto(url) {
@@ -214,7 +282,7 @@ async function coletarOfertas() {
       const oferta = await lerDadosDaOferta(url);
       lidas.push(oferta);
       console.log(
-        `Lida: ${oferta.titulo.slice(0, 45)} | R$ ${oferta.preco} | antes: ${oferta.precoOriginal ?? "?"} | ${oferta.desconto}% | popularidade ${oferta.popularidade}`
+        `Lida: ${oferta.titulo.slice(0, 40)} | R$ ${oferta.preco} | antes: ${oferta.precoOriginal ?? "?"} | ${oferta.desconto}% | ${oferta.cliques} cliques | ${oferta.curtidas} curtidas | ${oferta.horas === null ? "?" : Math.round(oferta.horas)}h${oferta.cupom ? ` | cupom ${oferta.cupom}` : ""} | ${oferta.vendedor ?? "?"}`
       );
     } catch (erro) {
       console.log(`Ignorada: ${nomeCurto(url)} -> ${erro.message}`);
@@ -229,13 +297,32 @@ async function coletarOfertas() {
   const ranking = lidas
     .filter((oferta) => oferta.desconto >= config.descontoMinimo)
     .sort((a, b) => pontuar(b) - pontuar(a));
-  console.log(`${ranking.length} ofertas passaram no filtro de desconto (mínimo ${config.descontoMinimo}%)`);
+  const vistos = new Set();
+  const unicas = ranking.filter((oferta) => {
+    const chave = `${oferta.preco}|${oferta.precoOriginal}`;
+    if (vistos.has(chave)) return false;
+    vistos.add(chave);
+    return true;
+  });
+  console.log(
+    `${ranking.length} ofertas passaram no filtro de desconto (mínimo ${config.descontoMinimo}%), ${unicas.length} sem repetição`
+  );
 
   const prontas = [];
-  for (const oferta of ranking) {
+  let tentativas = 0;
+  const linksUsados = new Set();
+  for (const oferta of unicas) {
     if (prontas.length >= config.ofertasPorRodada + 2) break;
+    if (tentativas >= config.tentativasDeLink) break;
+    tentativas++;
     try {
-      prontas.push(await completarComLink(oferta));
+      const pronta = await completarComLink(oferta);
+      if (linksUsados.has(pronta.linkProduto)) {
+        console.log(`Ignorada: ${nomeCurto(oferta.urlOferta)} -> mesmo produto de outra oferta`);
+      } else {
+        linksUsados.add(pronta.linkProduto);
+        prontas.push(pronta);
+      }
     } catch (erro) {
       console.log(`Ignorada: ${nomeCurto(oferta.urlOferta)} -> ${erro.message}`);
       if (bateuNoLimite(erro)) {
@@ -248,4 +335,4 @@ async function coletarOfertas() {
   return prontas;
 }
 
-module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, extrairDados, extrairUrls, idDaOferta };
+module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, lerDadosDaOferta, extrairDados, extrairUrls, idDaOferta };

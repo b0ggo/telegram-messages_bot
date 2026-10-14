@@ -1,11 +1,8 @@
 require("dotenv").config();
 
 function gerarLinkMagalu(linkOriginal) {
-  const partner = process.env.MAGALU_PARTNER_ID;
-  const promoter = process.env.MAGALU_PROMOTER_ID;
-  if (!partner || !promoter) {
-    throw new Error("MAGALU_PARTNER_ID e MAGALU_PROMOTER_ID não configurados");
-  }
+  const partner = process.env.MAGALU_PARTNER_ID || "3440";
+  const promoter = process.env.MAGALU_PROMOTER_ID || "1572768";
   const url = new URL(linkOriginal);
   url.search = "";
   url.hash = "";

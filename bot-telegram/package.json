@@ -3,14 +3,16 @@
   "version": "2.0.0",
   "description": "Bot do Telegram que posta ofertas da Magalu com link de afiliado",
   "main": "index.js",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node index.js",
-    "debug": "node debug.js"
+    "debug": "node debug.js",
+    "debug:redirect": "node debug-redirect.js"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
-    "dotenv": "^16.4.5",
-    "node-telegram-bot-api": "^0.66.0"
+    "dotenv": "^16.4.5"
   }
 }
