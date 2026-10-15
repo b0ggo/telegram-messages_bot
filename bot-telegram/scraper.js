@@ -264,6 +264,10 @@ function pontuar(oferta) {
   return Math.min(oferta.desconto, 40) * 0.3 + Math.log10(ritmo + 1) * 25 + oferta.curtidas * 2;
 }
 
+function validadaPelaComunidade(oferta) {
+  return oferta.cliques >= config.cliquesMinimos || oferta.curtidas >= config.curtidasMinimas;
+}
+
 function nomeCurto(url) {
   return url.split("/oferta/")[1] || url;
 }
@@ -294,8 +298,9 @@ async function coletarOfertas() {
     await esperar(1500);
   }
 
-  const ranking = lidas
-    .filter((oferta) => oferta.desconto >= config.descontoMinimo)
+  const comDesconto = lidas.filter((oferta) => oferta.desconto >= config.descontoMinimo);
+  const ranking = comDesconto
+    .filter(validadaPelaComunidade)
     .sort((a, b) => pontuar(b) - pontuar(a));
   const vistos = new Set();
   const unicas = ranking.filter((oferta) => {
@@ -305,7 +310,7 @@ async function coletarOfertas() {
     return true;
   });
   console.log(
-    `${ranking.length} ofertas passaram no filtro de desconto (mínimo ${config.descontoMinimo}%), ${unicas.length} sem repetição`
+    `${comDesconto.length} passaram no desconto mínimo (${config.descontoMinimo}%), ${ranking.length} com engajamento suficiente (${config.cliquesMinimos}+ cliques ou ${config.curtidasMinimas}+ curtidas), ${unicas.length} sem repetição`
   );
 
   const prontas = [];

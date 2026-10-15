@@ -10,4 +10,6 @@ module.exports = {
   tentativasDeLink: 6,
   idadeMaximaHoras: 48,
   soLojasOficiais: true,
+  cliquesMinimos: Number(process.env.CLIQUES_MINIMOS || 30),
+  curtidasMinimas: Number(process.env.CURTIDAS_MINIMAS || 5),
 };
