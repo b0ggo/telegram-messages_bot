@@ -10,6 +10,8 @@ module.exports = {
   tentativasDeLink: 6,
   idadeMaximaHoras: 48,
   soLojasOficiais: true,
+  vendedorConfiavel:
+    /oficial|autorizada|magalu|\b(samsung|asus|acer|lg|apple|motorola|dell|lenovo|hp|philips|electrolux|brastemp|consul|tcl|hisense|xiaomi|jbl|sony|kabum|huawei|positivo|multilaser|intelbras|midea|panasonic|oster|philco|mondial|britania|tramontina|bosch)\b/i,
   cliquesMinimos: Number(process.env.CLIQUES_MINIMOS || 30),
   curtidasMinimas: Number(process.env.CURTIDAS_MINIMAS || 5),
 };

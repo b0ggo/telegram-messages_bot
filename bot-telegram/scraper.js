@@ -218,7 +218,7 @@ async function lerDadosDaOferta(urlOferta) {
   if (!dados.imagem) throw new Error("sem imagem");
   if (dados.preco === null || dados.preco <= 0) throw new Error("sem preço");
   if (dados.status && STATUS_INVALIDOS.test(dados.status)) throw new Error(`oferta ${dados.status.toLowerCase()}`);
-  if (config.soLojasOficiais && dados.vendedor && !/oficial|magalu/i.test(dados.vendedor)) {
+  if (config.soLojasOficiais && dados.vendedor && !config.vendedorConfiavel.test(dados.vendedor)) {
     throw new Error(`vendedor terceiro (${dados.vendedor})`);
   }
   if (dados.dominioLoja && !encontrarLoja(`https://${dados.dominioLoja}`)) {
