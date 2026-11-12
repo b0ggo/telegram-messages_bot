@@ -354,4 +354,4 @@ async function coletarOfertas() {
   return prontas;
 }
 
-module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, lerDadosDaOferta, extrairDados, extrairUrls, idDaOferta };s
+module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, lerDadosDaOferta, extrairDados, extrairUrls, idDaOferta };
