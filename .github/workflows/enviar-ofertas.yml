@@ -35,10 +35,14 @@ jobs:
           CLIQUES_MINIMOS: ${{ vars.CLIQUES_MINIMOS }}
           CURTIDAS_MINIMAS: ${{ vars.CURTIDAS_MINIMAS }}
           DESCONTO_MINIMO: ${{ vars.DESCONTO_MINIMO }}
+          HORAS_PARA_RELAXAR: ${{ vars.HORAS_PARA_RELAXAR }}
+          CLIQUES_RELAXADOS: ${{ vars.CLIQUES_RELAXADOS }}
+          CURTIDAS_RELAXADAS: ${{ vars.CURTIDAS_RELAXADAS }}
 
       - name: Salvar histórico
         run: |
           git config user.name "bot-teste"
           git config user.email "bot@teste.com"
           git add enviados.json
+          if [ -f estado.json ]; then git add estado.json; fi
           git diff --staged --quiet || (git commit -m "atualiza historico" && git pull --rebase && git push)

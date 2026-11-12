@@ -14,4 +14,7 @@ module.exports = {
     /oficial|autorizada|magalu|\b(samsung|asus|acer|lg|apple|motorola|dell|lenovo|hp|philips|electrolux|brastemp|consul|tcl|hisense|xiaomi|jbl|sony|kabum|huawei|positivo|multilaser|intelbras|midea|panasonic|oster|philco|mondial|britania|tramontina|bosch)\b/i,
   cliquesMinimos: Number(process.env.CLIQUES_MINIMOS || 30),
   curtidasMinimas: Number(process.env.CURTIDAS_MINIMAS || 5),
+  horasParaRelaxar: Number(process.env.HORAS_PARA_RELAXAR || 3),
+  cliquesRelaxados: Number(process.env.CLIQUES_RELAXADOS || 10),
+  curtidasRelaxadas: Number(process.env.CURTIDAS_RELAXADAS || 3),
 };

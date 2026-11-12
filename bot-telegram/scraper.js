@@ -2,7 +2,7 @@ const cheerio = require("cheerio");
 const config = require("./config");
 const { baixarPagina, resolverDestino, esperar } = require("./http");
 const { gerarLinkAfiliado, limparLink, dominioDe, encontrarLoja } = require("./afiliados");
-const { jaFoiEnviado } = require("./historico");
+const { jaFoiEnviado, horasDesdeUltimoEnvio } = require("./historico");
 
 const BASE = "https://www.promobit.com.br";
 
@@ -264,8 +264,14 @@ function pontuar(oferta) {
   return Math.min(oferta.desconto, 40) * 0.3 + Math.log10(ritmo + 1) * 25 + oferta.curtidas * 2;
 }
 
-function validadaPelaComunidade(oferta) {
-  return oferta.cliques >= config.cliquesMinimos || oferta.curtidas >= config.curtidasMinimas;
+function limitesDeEngajamento(relaxar) {
+  return relaxar
+    ? { cliques: config.cliquesRelaxados, curtidas: config.curtidasRelaxadas }
+    : { cliques: config.cliquesMinimos, curtidas: config.curtidasMinimas };
+}
+
+function validadaPelaComunidade(oferta, limites) {
+  return oferta.cliques >= limites.cliques || oferta.curtidas >= limites.curtidas;
 }
 
 function nomeCurto(url) {
@@ -298,9 +304,17 @@ async function coletarOfertas() {
     await esperar(1500);
   }
 
+  const horasParado = horasDesdeUltimoEnvio();
+  const relaxar = config.horasParaRelaxar > 0 && horasParado >= config.horasParaRelaxar;
+  const limites = limitesDeEngajamento(relaxar);
+  if (relaxar) {
+    const texto = Number.isFinite(horasParado) ? `${Math.round(horasParado)}h` : "muito tempo";
+    console.log(`Modo flexível: ${texto} sem postar, engajamento mínimo reduzido`);
+  }
+
   const comDesconto = lidas.filter((oferta) => oferta.desconto >= config.descontoMinimo);
   const ranking = comDesconto
-    .filter(validadaPelaComunidade)
+    .filter((oferta) => validadaPelaComunidade(oferta, limites))
     .sort((a, b) => pontuar(b) - pontuar(a));
   const vistos = new Set();
   const unicas = ranking.filter((oferta) => {
@@ -310,7 +324,7 @@ async function coletarOfertas() {
     return true;
   });
   console.log(
-    `${comDesconto.length} passaram no desconto mínimo (${config.descontoMinimo}%), ${ranking.length} com engajamento suficiente (${config.cliquesMinimos}+ cliques ou ${config.curtidasMinimas}+ curtidas), ${unicas.length} sem repetição`
+    `${comDesconto.length} passaram no desconto mínimo (${config.descontoMinimo}%), ${ranking.length} com engajamento suficiente (${limites.cliques}+ cliques ou ${limites.curtidas}+ curtidas), ${unicas.length} sem repetição`
   );
 
   const prontas = [];
@@ -340,4 +354,4 @@ async function coletarOfertas() {
   return prontas;
 }
 
-module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, lerDadosDaOferta, extrairDados, extrairUrls, idDaOferta };
+module.exports = { coletarOfertas, listarUrlsDeOfertas, lerOferta, lerDadosDaOferta, extrairDados, extrairUrls, idDaOferta };s

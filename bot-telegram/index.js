@@ -2,7 +2,7 @@ const config = require("./config");
 const { coletarOfertas } = require("./scraper");
 const { montarLegenda } = require("./ia");
 const { enviarOferta } = require("./telegram");
-const { jaFoiEnviado, marcarComoEnviado } = require("./historico");
+const { jaFoiEnviado, marcarComoEnviado, registrarEnvio } = require("./historico");
 
 async function rodar() {
   const ofertas = await coletarOfertas();
@@ -20,6 +20,7 @@ async function rodar() {
       const legenda = await montarLegenda(oferta);
       await enviarOferta(oferta, legenda);
       marcarComoEnviado(oferta.urlOferta, oferta.linkProduto);
+      registrarEnvio();
       enviadas++;
       console.log(`Enviado: ${oferta.titulo} (${oferta.desconto}% OFF)`);
     } catch (erro) {

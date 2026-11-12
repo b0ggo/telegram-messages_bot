@@ -1,6 +1,7 @@
 const fs = require("fs");
 
 const arquivo = "./enviados.json";
+const arquivoEstado = "./estado.json";
 
 function lerHistorico() {
   if (!fs.existsSync(arquivo)) return [];
@@ -20,4 +21,18 @@ function marcarComoEnviado(...chaves) {
   fs.writeFileSync(arquivo, JSON.stringify([...historico, ...chaves].slice(-500), null, 2));
 }
 
-module.exports = { jaFoiEnviado, marcarComoEnviado };
+function registrarEnvio() {
+  fs.writeFileSync(arquivoEstado, JSON.stringify({ ultimoEnvio: new Date().toISOString() }, null, 2));
+}
+
+function horasDesdeUltimoEnvio() {
+  try {
+    const { ultimoEnvio } = JSON.parse(fs.readFileSync(arquivoEstado, "utf8"));
+    const horas = (Date.now() - new Date(ultimoEnvio).getTime()) / 3600000;
+    return Number.isFinite(horas) ? horas : Infinity;
+  } catch {
+    return Infinity;
+  }
+}
+
+module.exports = { jaFoiEnviado, marcarComoEnviado, registrarEnvio, horasDesdeUltimoEnvio };
