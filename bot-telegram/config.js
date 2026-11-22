@@ -2,13 +2,13 @@ require("dotenv").config();
 
 module.exports = {
   token: process.env.TELEGRAM_TOKEN,
-  chatId: "@canalDeVendasTeste",
+  chatId: process.env.TELEGRAM_CHAT_ID || "@canalmelhoresofertas",
   paginasDeOfertas: [
     "https://www.promobit.com.br/promocoes/loja/magazine-luiza/",
     "https://www.promobit.com.br/promocoes/loja/amazon/",
   ],
   descontoMinimo: Number(process.env.DESCONTO_MINIMO || 20),
-  candidatasPorRodada: 24,
+  candidatasPorRodada: Number(process.env.CANDIDATAS_POR_RODADA || 40),
   ofertasPorRodada: 1,
   tentativasDeLink: 6,
   idadeMaximaHoras: 48,
