@@ -14,8 +14,21 @@ function gerarLinkMagalu(linkOriginal) {
   return url.toString();
 }
 
+function extrairAsin(link) {
+  const achado = new URL(link).pathname.match(/\/(?:dp|gp\/product|gp\/aw\/d|d)\/([A-Z0-9]{10})(?:\/|$)/i);
+  return achado ? achado[1].toUpperCase() : null;
+}
+
+function gerarLinkAmazon(linkOriginal) {
+  const asin = extrairAsin(linkOriginal);
+  if (!asin) throw new Error("link da Amazon sem produto");
+  const tag = process.env.AMAZON_TAG || "showdeofer0da-20";
+  return `https://www.amazon.com.br/dp/${asin}?tag=${tag}`;
+}
+
 const LOJAS = {
   "magazineluiza.com.br": gerarLinkMagalu,
+  "amazon.com.br": gerarLinkAmazon,
 };
 
 function dominioDe(link) {
@@ -40,6 +53,10 @@ function gerarLinkAfiliado(link) {
 
 function limparLink(link) {
   const url = new URL(link);
+  if (encontrarLoja(link) === "amazon.com.br") {
+    const asin = extrairAsin(link);
+    if (asin) return `https://www.amazon.com.br/dp/${asin}`;
+  }
   url.search = "";
   url.hash = "";
   return url.toString();

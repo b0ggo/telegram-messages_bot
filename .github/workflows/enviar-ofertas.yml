@@ -38,6 +38,7 @@ jobs:
           HORAS_PARA_RELAXAR: ${{ vars.HORAS_PARA_RELAXAR }}
           CLIQUES_RELAXADOS: ${{ vars.CLIQUES_RELAXADOS }}
           CURTIDAS_RELAXADAS: ${{ vars.CURTIDAS_RELAXADAS }}
+          AMAZON_TAG: ${{ vars.AMAZON_TAG }}
 
       - name: Salvar histórico
         run: |

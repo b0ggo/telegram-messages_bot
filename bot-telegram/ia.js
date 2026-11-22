@@ -44,9 +44,13 @@ const CABECALHOS = [
 async function montarLegenda(oferta) {
   const cabecalho = CABECALHOS[Math.floor(Math.random() * CABECALHOS.length)];
   const chamada = (await gerarChamada(oferta)) || oferta.titulo;
-  const linhas = [`💰 Por apenas R$ ${formatarPreco(oferta.preco)}!!`];
+  const ehAmazon = oferta.loja === "amazon.com.br";
+
+  const linhas = [];
+  linhas.push(ehAmazon ? "🛒 Confira o preço atualizado na Amazon" : `💰 Por apenas R$ ${formatarPreco(oferta.preco)}!!`);
   if (oferta.cupom) linhas.push(`🎟️ Use o cupom: ${oferta.cupom}`);
-  linhas.push("ℹ️ Valor pode variar (cupom, Pix e frete).", "", `👉 Garanta o seu: ${oferta.linkAfiliado}`);
+  if (!ehAmazon) linhas.push("ℹ️ Valor pode variar (cupom, Pix e frete).");
+  linhas.push("", `👉 Garanta o seu: ${oferta.linkAfiliado}`);
 
   const topo = `${cabecalho}\n\n`;
   const rodape = `\n\n${linhas.join("\n")}`;

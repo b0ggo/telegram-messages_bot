@@ -3,15 +3,18 @@ require("dotenv").config();
 module.exports = {
   token: process.env.TELEGRAM_TOKEN,
   chatId: "@canalDeVendasTeste",
-  paginasDeOfertas: ["https://www.promobit.com.br/promocoes/loja/magazine-luiza/"],
+  paginasDeOfertas: [
+    "https://www.promobit.com.br/promocoes/loja/magazine-luiza/",
+    "https://www.promobit.com.br/promocoes/loja/amazon/",
+  ],
   descontoMinimo: Number(process.env.DESCONTO_MINIMO || 20),
-  candidatasPorRodada: 20,
+  candidatasPorRodada: 24,
   ofertasPorRodada: 1,
   tentativasDeLink: 6,
   idadeMaximaHoras: 48,
   soLojasOficiais: true,
   vendedorConfiavel:
-    /oficial|autorizada|magalu|\b(samsung|asus|acer|lg|apple|motorola|dell|lenovo|hp|philips|electrolux|brastemp|consul|tcl|hisense|xiaomi|jbl|sony|kabum|huawei|positivo|multilaser|intelbras|midea|panasonic|oster|philco|mondial|britania|tramontina|bosch)\b/i,
+    /oficial|autorizada|magalu|amazon|\b(samsung|asus|acer|lg|apple|motorola|dell|lenovo|hp|philips|electrolux|brastemp|consul|tcl|hisense|xiaomi|jbl|sony|kabum|huawei|positivo|multilaser|intelbras|midea|panasonic|oster|philco|mondial|britania|tramontina|bosch)\b/i,
   cliquesMinimos: Number(process.env.CLIQUES_MINIMOS || 30),
   curtidasMinimas: Number(process.env.CURTIDAS_MINIMAS || 5),
   horasParaRelaxar: Number(process.env.HORAS_PARA_RELAXAR || 3),

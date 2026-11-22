@@ -195,8 +195,9 @@ async function descobrirLinkDaLoja(oferta) {
 }
 
 async function listarUrlsDeOfertas() {
-  const urls = new Set();
+  const porPagina = [];
   for (const pagina of config.paginasDeOfertas) {
+    const urls = new Set();
     try {
       const { html } = await baixarPagina(pagina);
       const $ = cheerio.load(html);
@@ -206,8 +207,22 @@ async function listarUrlsDeOfertas() {
     } catch (erro) {
       console.error(`Falha ao ler ${pagina}: ${erro.message}`);
     }
+    porPagina.push([...urls]);
   }
-  return [...urls];
+
+  const intercaladas = [];
+  const vistos = new Set();
+  const maior = Math.max(0, ...porPagina.map((lista) => lista.length));
+  for (let i = 0; i < maior; i++) {
+    for (const lista of porPagina) {
+      const url = lista[i];
+      if (url && !vistos.has(url)) {
+        vistos.add(url);
+        intercaladas.push(url);
+      }
+    }
+  }
+  return intercaladas;
 }
 
 async function lerDadosDaOferta(urlOferta) {
@@ -250,6 +265,7 @@ async function completarComLink(oferta) {
   const linkFinal = await descobrirLinkDaLoja(oferta);
   return {
     ...oferta,
+    loja: encontrarLoja(linkFinal),
     linkProduto: limparLink(linkFinal),
     linkAfiliado: gerarLinkAfiliado(linkFinal),
   };
