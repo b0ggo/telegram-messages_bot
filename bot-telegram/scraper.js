@@ -1,7 +1,7 @@
 const cheerio = require("cheerio");
 const config = require("./config");
 const { baixarPagina, resolverDestino, esperar } = require("./http");
-const { gerarLinkAfiliado, limparLink, dominioDe, encontrarLoja } = require("./afiliados");
+const { gerarLinkAfiliado, limparLink, dominioDe, encontrarLoja, ehLinkDeProduto } = require("./afiliados");
 const { jaFoiEnviado, horasDesdeUltimoEnvio } = require("./historico");
 
 const BASE = "https://www.promobit.com.br";
@@ -170,15 +170,23 @@ const STATUS_INVALIDOS = /expir|reject|delet|pend|inativ|inactive|remov|cancel|e
 
 const IGNORAR = /promobit|promoby|google|facebook|gstatic|doubleclick|twitter|cloudflare|hotjar|clarity/i;
 
+function caminhoDe(link) {
+  try {
+    return new URL(link).pathname;
+  } catch {
+    return "";
+  }
+}
+
 async function descobrirLinkDaLoja(oferta) {
   const id = oferta.idRedirect || idDaOferta(oferta.urlOferta);
   if (!id) throw new Error("id da oferta não encontrado na URL");
 
   const { html, urlFinal } = await baixarPagina(`${BASE}/Redirect/to/${id}/`);
-  if (encontrarLoja(urlFinal)) return urlFinal;
+  if (ehLinkDeProduto(urlFinal)) return urlFinal;
 
   const urls = extrairUrls(html);
-  const daLoja = urls.find((url) => encontrarLoja(url));
+  const daLoja = urls.find((url) => ehLinkDeProduto(url));
   if (daLoja) return daLoja;
 
   const externas = urls.filter((url) => !IGNORAR.test(url));
@@ -186,10 +194,15 @@ async function descobrirLinkDaLoja(oferta) {
   for (const url of externas.slice(0, 4)) {
     const { url: destino, corpo } = await resolverDestino(url);
     const achados = [destino, ...extrairUrls(destino)];
-    if (RASTREADORES.test(dominioDe(destino))) achados.push(...extrairUrls(corpo));
-    const daLojaFinal = achados.find((link) => encontrarLoja(link));
+    const intermediaria = RASTREADORES.test(dominioDe(destino)) || caminhoDe(destino).startsWith("/social/");
+    if (intermediaria) achados.push(...extrairUrls(corpo));
+    const daLojaFinal = achados.find((link) => ehLinkDeProduto(link));
     if (daLojaFinal) return daLojaFinal;
     ultimoDominio = dominioDe(destino) || ultimoDominio;
+  }
+
+  if (ultimoDominio && encontrarLoja(`https://${ultimoDominio}`)) {
+    throw new Error(`link de ${ultimoDominio} sem produto identificável (página de perfil ou campanha)`);
   }
   throw new Error(`loja sem afiliado configurado (${ultimoDominio || "redirect não resolvido"})`);
 }

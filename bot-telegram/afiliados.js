@@ -26,10 +26,26 @@ function gerarLinkAmazon(linkOriginal) {
   return `https://www.amazon.com.br/dp/${asin}?tag=${tag}`;
 }
 
+function gerarLinkMercadoLivre(linkOriginal) {
+  const url = new URL(linkOriginal);
+  if (!/MLBU?-?\d{5,}/i.test(url.pathname)) {
+    throw new Error("link do Mercado Livre sem produto (página de perfil ou campanha)");
+  }
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("matt_word", process.env.ML_MATT_WORD);
+  url.searchParams.set("matt_tool", process.env.ML_MATT_TOOL);
+  return url.toString();
+}
+
 const LOJAS = {
   "magazineluiza.com.br": gerarLinkMagalu,
   "amazon.com.br": gerarLinkAmazon,
 };
+
+if (process.env.ML_MATT_WORD && process.env.ML_MATT_TOOL) {
+  LOJAS["mercadolivre.com.br"] = gerarLinkMercadoLivre;
+}
 
 function dominioDe(link) {
   try {
@@ -51,6 +67,18 @@ function gerarLinkAfiliado(link) {
   return loja ? LOJAS[loja](link) : null;
 }
 
+function ehLinkDeProduto(link) {
+  const loja = encontrarLoja(link);
+  if (!loja) return false;
+  try {
+    if (loja === "mercadolivre.com.br") return /MLBU?-?\d{5,}/i.test(new URL(link).pathname);
+    if (loja === "amazon.com.br") return extrairAsin(link) !== null;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 function limparLink(link) {
   const url = new URL(link);
   if (encontrarLoja(link) === "amazon.com.br") {
@@ -62,4 +90,4 @@ function limparLink(link) {
   return url.toString();
 }
 
-module.exports = { gerarLinkAfiliado, limparLink, dominioDe, encontrarLoja };
+module.exports = { gerarLinkAfiliado, limparLink, dominioDe, encontrarLoja, ehLinkDeProduto };

@@ -39,6 +39,8 @@ jobs:
           CLIQUES_RELAXADOS: ${{ vars.CLIQUES_RELAXADOS }}
           CURTIDAS_RELAXADAS: ${{ vars.CURTIDAS_RELAXADAS }}
           AMAZON_TAG: ${{ vars.AMAZON_TAG }}
+          ML_MATT_WORD: ${{ vars.ML_MATT_WORD }}
+          ML_MATT_TOOL: ${{ vars.ML_MATT_TOOL }}
           TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
           CANDIDATAS_POR_RODADA: ${{ vars.CANDIDATAS_POR_RODADA }}
 
