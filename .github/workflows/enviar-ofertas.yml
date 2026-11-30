@@ -38,6 +38,8 @@ jobs:
           HORAS_PARA_RELAXAR: ${{ vars.HORAS_PARA_RELAXAR }}
           CLIQUES_RELAXADOS: ${{ vars.CLIQUES_RELAXADOS }}
           CURTIDAS_RELAXADAS: ${{ vars.CURTIDAS_RELAXADAS }}
+          RITMO_MINIMO: ${{ vars.RITMO_MINIMO }}
+          RITMO_RELAXADO: ${{ vars.RITMO_RELAXADO }}
           AMAZON_TAG: ${{ vars.AMAZON_TAG }}
           ML_MATT_WORD: ${{ vars.ML_MATT_WORD }}
           ML_MATT_TOOL: ${{ vars.ML_MATT_TOOL }}

@@ -295,12 +295,14 @@ function pontuar(oferta) {
 
 function limitesDeEngajamento(relaxar) {
   return relaxar
-    ? { cliques: config.cliquesRelaxados, curtidas: config.curtidasRelaxadas }
-    : { cliques: config.cliquesMinimos, curtidas: config.curtidasMinimas };
+    ? { cliques: config.cliquesRelaxados, curtidas: config.curtidasRelaxadas, ritmo: config.ritmoRelaxado }
+    : { cliques: config.cliquesMinimos, curtidas: config.curtidasMinimas, ritmo: config.ritmoMinimo };
 }
 
 function validadaPelaComunidade(oferta, limites) {
-  return oferta.cliques >= limites.cliques || oferta.curtidas >= limites.curtidas;
+  if (oferta.curtidas < 0) return false;
+  const ritmo = oferta.cliques / Math.max(oferta.horas ?? 24, 1);
+  return oferta.cliques >= limites.cliques || oferta.curtidas >= limites.curtidas || ritmo >= limites.ritmo;
 }
 
 function nomeCurto(url) {
@@ -353,7 +355,7 @@ async function coletarOfertas() {
     return true;
   });
   console.log(
-    `${comDesconto.length} passaram no desconto mínimo (${config.descontoMinimo}%), ${ranking.length} com engajamento suficiente (${limites.cliques}+ cliques ou ${limites.curtidas}+ curtidas), ${unicas.length} sem repetição`
+    `${comDesconto.length} passaram no desconto mínimo (${config.descontoMinimo}%), ${ranking.length} com engajamento suficiente (${limites.cliques}+ cliques, ${limites.curtidas}+ curtidas ou ${limites.ritmo}+ cliques/hora), ${unicas.length} sem repetição`
   );
 
   const prontas = [];
