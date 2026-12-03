@@ -238,24 +238,34 @@ async function listarUrlsDeOfertas() {
   return intercaladas;
 }
 
+function recusar(dados, motivo, extra = {}) {
+  const erro = new Error(motivo);
+  erro.loja = dados.dominioLoja;
+  return Object.assign(erro, extra);
+}
+
 async function lerDadosDaOferta(urlOferta) {
   const { html } = await baixarPagina(urlOferta);
   const dados = extrairDados(html);
 
-  if (!dados.titulo) throw new Error("sem título");
-  if (!dados.imagem) throw new Error("sem imagem");
-  if (dados.preco === null || dados.preco <= 0) throw new Error("sem preço");
-  if (dados.status && STATUS_INVALIDOS.test(dados.status)) throw new Error(`oferta ${dados.status.toLowerCase()}`);
-  if (config.soLojasOficiais && dados.vendedor && !config.vendedorConfiavel.test(dados.vendedor)) {
-    throw new Error(`vendedor terceiro (${dados.vendedor})`);
+  if (!dados.titulo) throw recusar(dados, "sem título");
+  if (!dados.imagem) throw recusar(dados, "sem imagem");
+  if (dados.preco === null || dados.preco <= 0) throw recusar(dados, "sem preço");
+  if (dados.status && STATUS_INVALIDOS.test(dados.status)) throw recusar(dados, `oferta ${dados.status.toLowerCase()}`);
+
+  const ehTerceiro = config.soLojasOficiais && dados.vendedor && !config.vendedorConfiavel.test(dados.vendedor);
+  const terceiroValidado = config.terceirosMinimoCliques > 0 && dados.cliques >= config.terceirosMinimoCliques;
+  if (ehTerceiro && !terceiroValidado) {
+    throw recusar(dados, `vendedor terceiro (${dados.vendedor})`, { terceiro: true });
   }
+
   if (dados.dominioLoja && !encontrarLoja(`https://${dados.dominioLoja}`)) {
-    throw new Error(`loja sem afiliado configurado (${dados.dominioLoja})`);
+    throw recusar(dados, `loja sem afiliado configurado (${dados.dominioLoja})`);
   }
 
   const horas = dados.publicadaEm ? (Date.now() - dados.publicadaEm.getTime()) / 3600000 : null;
   if (horas !== null && horas > config.idadeMaximaHoras) {
-    throw new Error(`oferta antiga (${Math.round(horas)}h)`);
+    throw recusar(dados, `oferta antiga (${Math.round(horas)}h)`);
   }
 
   return {
@@ -270,6 +280,8 @@ async function lerDadosDaOferta(urlOferta) {
     curtidas: dados.curtidas,
     cupom: dados.cupom,
     vendedor: dados.vendedor,
+    terceiro: Boolean(ehTerceiro),
+    dominioLoja: dados.dominioLoja,
     horas,
   };
 }
@@ -305,6 +317,12 @@ function validadaPelaComunidade(oferta, limites) {
   return oferta.cliques >= limites.cliques || oferta.curtidas >= limites.curtidas || ritmo >= limites.ritmo;
 }
 
+function contarPorLoja(resumo, loja, campo) {
+  const chave = loja || "?";
+  resumo[chave] = resumo[chave] || { lidas: 0, terceiros: 0, outras: 0 };
+  resumo[chave][campo]++;
+}
+
 function nomeCurto(url) {
   return url.split("/oferta/")[1] || url;
 }
@@ -318,21 +336,28 @@ async function coletarOfertas() {
   console.log(`${urls.length} ofertas novas na listagem`);
 
   const lidas = [];
+  const resumo = {};
   for (const url of urls.slice(0, config.candidatasPorRodada)) {
     try {
       const oferta = await lerDadosDaOferta(url);
       lidas.push(oferta);
+      contarPorLoja(resumo, oferta.dominioLoja, "lidas");
       console.log(
-        `Lida: ${oferta.titulo.slice(0, 40)} | R$ ${oferta.preco} | antes: ${oferta.precoOriginal ?? "?"} | ${oferta.desconto}% | ${oferta.cliques} cliques | ${oferta.curtidas} curtidas | ${oferta.horas === null ? "?" : Math.round(oferta.horas)}h${oferta.cupom ? ` | cupom ${oferta.cupom}` : ""} | ${oferta.vendedor ?? "?"}`
+        `Lida: ${oferta.titulo.slice(0, 40)} | R$ ${oferta.preco} | antes: ${oferta.precoOriginal ?? "?"} | ${oferta.desconto}% | ${oferta.cliques} cliques | ${oferta.curtidas} curtidas | ${oferta.horas === null ? "?" : Math.round(oferta.horas)}h${oferta.cupom ? ` | cupom ${oferta.cupom}` : ""} | ${oferta.vendedor ?? "?"} | ${oferta.dominioLoja ?? "?"}`
       );
     } catch (erro) {
-      console.log(`Ignorada: ${nomeCurto(url)} -> ${erro.message}`);
+      contarPorLoja(resumo, erro.loja, erro.terceiro ? "terceiros" : "outras");
+      console.log(`Ignorada: ${nomeCurto(url)} -> ${erro.message} | ${erro.loja ?? "?"}`);
       if (bateuNoLimite(erro)) {
         console.log("Promobit limitou os acessos, parando a leitura");
         break;
       }
     }
     await esperar(config.esperaLeituraMs);
+  }
+
+  for (const [loja, n] of Object.entries(resumo)) {
+    console.log(`Resumo ${loja}: ${n.lidas} lidas, ${n.terceiros} de vendedor terceiro, ${n.outras} ignoradas por outros motivos`);
   }
 
   const horasParado = horasDesdeUltimoEnvio();

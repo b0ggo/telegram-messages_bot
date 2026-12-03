@@ -17,6 +17,7 @@ module.exports = {
   esperaLeituraMs: Number(process.env.ESPERA_LEITURA_MS || 1500),
   idadeMaximaHoras: 48,
   soLojasOficiais: true,
+  terceirosMinimoCliques: Number(process.env.TERCEIROS_MIN_CLIQUES || 0),
   vendedorConfiavel:
     /oficial|autorizada|magalu|amazon|mercado livre|mercadolivre|\b(samsung|asus|acer|lg|apple|motorola|dell|lenovo|hp|philips|electrolux|brastemp|consul|tcl|hisense|xiaomi|jbl|sony|kabum|huawei|positivo|multilaser|intelbras|midea|panasonic|oster|philco|mondial|britania|tramontina|bosch)\b/i,
   cliquesMinimos: Number(process.env.CLIQUES_MINIMOS || 30),
