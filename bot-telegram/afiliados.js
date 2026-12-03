@@ -22,7 +22,7 @@ function extrairAsin(link) {
 function gerarLinkAmazon(linkOriginal) {
   const asin = extrairAsin(linkOriginal);
   if (!asin) throw new Error("link da Amazon sem produto");
-  const tag = process.env.AMAZON_TAG || "showdeofer0da-20";
+  const tag = process.env.AMAZON_TAG || "md088a3-20";
   return `https://www.amazon.com.br/dp/${asin}?tag=${tag}`;
 }
 
@@ -33,8 +33,8 @@ function gerarLinkMercadoLivre(linkOriginal) {
   }
   url.search = "";
   url.hash = "";
-  url.searchParams.set("matt_word", process.env.ML_MATT_WORD);
-  url.searchParams.set("matt_tool", process.env.ML_MATT_TOOL);
+  url.searchParams.set("matt_word", process.env.ML_MATT_WORD || "durigonmatheus20220808210218");
+  url.searchParams.set("matt_tool", process.env.ML_MATT_TOOL || "20833099");
   return url.toString();
 }
 
@@ -43,9 +43,7 @@ const LOJAS = {
   "amazon.com.br": gerarLinkAmazon,
 };
 
-if (process.env.ML_MATT_WORD && process.env.ML_MATT_TOOL) {
-  LOJAS["mercadolivre.com.br"] = gerarLinkMercadoLivre;
-}
+LOJAS["mercadolivre.com.br"] = gerarLinkMercadoLivre;
 
 function dominioDe(link) {
   try {

@@ -3,11 +3,8 @@ require("dotenv").config();
 const paginasDeOfertas = [
   "https://www.promobit.com.br/promocoes/loja/magazine-luiza/",
   "https://www.promobit.com.br/promocoes/loja/amazon/",
+  "https://www.promobit.com.br/promocoes/loja/mercado-livre/",
 ];
-
-if (process.env.ML_MATT_WORD && process.env.ML_MATT_TOOL) {
-  paginasDeOfertas.push("https://www.promobit.com.br/promocoes/loja/mercado-livre/");
-}
 
 module.exports = {
   token: process.env.TELEGRAM_TOKEN,
