@@ -1,9 +1,12 @@
 name: Enviar Ofertas
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Rodar mesmo fora do horário (7h às 23h)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -20,15 +23,32 @@ jobs:
       run:
         working-directory: bot-telegram
     steps:
-      - uses: actions/checkout@v4
+      - id: janela
+        working-directory: .
+        env:
+          FORCAR: ${{ inputs.forcar }}
+        run: |
+          hora=$(TZ=America/Sao_Paulo date +%H)
+          if [ "$FORCAR" = "true" ] || { [ "$hora" -ge 7 ] && [ "$hora" -lt 23 ]; }; then
+            echo "ativo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ativo=false" >> "$GITHUB_OUTPUT"
+            echo "Fora do horário (${hora}h em Brasília), nada a fazer"
+          fi
 
-      - uses: actions/setup-node@v4
+      - if: steps.janela.outputs.ativo == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.janela.outputs.ativo == 'true'
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - run: npm install --no-audit --no-fund
+      - if: steps.janela.outputs.ativo == 'true'
+        run: npm install --no-audit --no-fund
 
-      - run: node index.js
+      - if: steps.janela.outputs.ativo == 'true'
+        run: node index.js
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -40,6 +60,7 @@ jobs:
           CURTIDAS_RELAXADAS: ${{ vars.CURTIDAS_RELAXADAS }}
           RITMO_MINIMO: ${{ vars.RITMO_MINIMO }}
           RITMO_RELAXADO: ${{ vars.RITMO_RELAXADO }}
+          ESPERA_LEITURA_MS: ${{ vars.ESPERA_LEITURA_MS }}
           AMAZON_TAG: ${{ vars.AMAZON_TAG }}
           ML_MATT_WORD: ${{ vars.ML_MATT_WORD }}
           ML_MATT_TOOL: ${{ vars.ML_MATT_TOOL }}
@@ -47,6 +68,7 @@ jobs:
           CANDIDATAS_POR_RODADA: ${{ vars.CANDIDATAS_POR_RODADA }}
 
       - name: Salvar histórico
+        if: steps.janela.outputs.ativo == 'true'
         run: |
           git config user.name "bot-teste"
           git config user.email "bot@teste.com"

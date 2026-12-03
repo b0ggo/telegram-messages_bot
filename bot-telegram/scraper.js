@@ -332,7 +332,7 @@ async function coletarOfertas() {
         break;
       }
     }
-    await esperar(1500);
+    await esperar(config.esperaLeituraMs);
   }
 
   const horasParado = horasDesdeUltimoEnvio();

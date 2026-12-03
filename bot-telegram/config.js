@@ -17,6 +17,7 @@ module.exports = {
   candidatasPorRodada: Number(process.env.CANDIDATAS_POR_RODADA || 40),
   ofertasPorRodada: 1,
   tentativasDeLink: 6,
+  esperaLeituraMs: Number(process.env.ESPERA_LEITURA_MS || 1500),
   idadeMaximaHoras: 48,
   soLojasOficiais: true,
   vendedorConfiavel:
